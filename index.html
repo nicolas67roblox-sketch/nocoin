@@ -1,7 +1,9 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>html,body{margin:0}</style></head><body><title>No Coin Run</title>
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html,body{margin:0}[hidden]{display:none!important}img{max-width:100%}</style></head><body><title>No Coin Run</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Chakra+Petch:wght@400;600;700&family=Orbitron:wght@600;800&family=Share+Tech+Mono&family=Press+Start+2P&family=Audiowide&family=VT323&family=Russo+One&family=Black+Ops+One&family=Mountains+of+Christmas:wght@700&display=swap">
 <style>
+[hidden]{display:none!important}
+img{max-width:100%}
 /* Layout: canvas 3D em tela cheia, HUD por cima, painéis laterais (desktop) ou em folha inferior (celular).
    Visual único e escuro de propósito (jogo): todas as cores vêm dos tokens abaixo. */
 :root{
@@ -2004,6 +2006,12 @@ function admList(){
     L.innerHTML='<button class="mini danger'+(armed('all')?' armed':'')+'" data-a="resetall" style="padding:10px 14px;font-size:14px">'+(armed('all')?A('Confirmar: zerar ','Confirm: reset ')+n:A('Zerar ranking de todos','Reset everyone\'s ranking'))+'</button>';
   }
 }
+function errTxt(e){
+  const m=String(e&&(e.message||e.details||e.code)||e||'');
+  if(/row-level security|permission denied|forbidden|not allowed|42501/i.test(m))return A('Sem permissão no servidor. Confira se a sua conta é a do dono (comando claim_owner) e se o SQL de permissões foi rodado.','No permission on the server. Check that your account is the owner (claim_owner command) and that the permissions SQL was run.');
+  if(/duplicate|already exists|23505/i.test(m))return A('Isso já existe.','That already exists.');
+  return A('Erro: ','Error: ')+m.slice(0,140);
+}
 async function admAct(el){
   const a=el.dataset.a,u=el.dataset.u,api=cloud.api,say=t=>{const m=$('#admMsg');if(m)m.textContent=t};
   const needArm=a=>{const k=a==='resetall'?'all':a+':'+u;if(armed(k))return false;adm.armed={k,t:Date.now()};admList();setTimeout(admList,3600);return true};
@@ -2027,7 +2035,7 @@ async function admAct(el){
     else if(a==='mkadm'){if(needArm(a))return;adm.armed=null;await api.mkAdmin(u,p.name||'')}
     else if(a==='rmadm'){if(needArm(a))return;adm.armed=null;await api.rmAdmin(u)}
     else if(a==='del'){if(needArm(a))return;adm.armed=null;await api.delPlayer(u,p)}
-  }catch(e){say(A('Erro: sem permissão ou sem conexão.','Error: no permission or no connection.'))}
+  }catch(e){say(errTxt(e))}
   finally{api.refresh()}
 }
 async function makeCode(){
@@ -2043,7 +2051,7 @@ async function makeCode(){
     if(days>0)body.exp=Date.now()+days*864e5;
     await cloud.api.makeCode(key,code,body);
     $('#cdCode').value='';say(A('Código criado: ','Code created: ')+code);cloud.api.refresh();
-  }catch(e){say(A('Erro ao criar o código.','Could not create the code.'))}
+  }catch(e){say(A('Erro ao criar o código. ','Could not create the code. ')+errTxt(e))}
 }
 $('#admBody').addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)admAct(b)});
 $('#bAdmin').onclick=()=>{adm.tab='players';adm.sel=null;openPanel('admin');admShell()};
